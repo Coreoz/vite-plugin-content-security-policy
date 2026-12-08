@@ -1,0 +1,41 @@
+{
+  "$schema": "https://unpkg.com/release-it@21/schema/release-it.json",
+  "git": {
+    "commitMessage": "chore(version): release ${version}",
+    "tagName": "${version}",
+    "tagAnnotation": "Release version ${version}",
+    "requireBranch": ["main"],
+    "requireCleanWorkingDir": true,
+    "requireUpstream": false,
+    "requireCommits": true,
+    "commit": true,
+    "tag": true,
+    "push": true
+  },
+  "npm": {
+    "publish": false
+  },
+  "plugins": {
+    "@release-it/conventional-changelog": {
+      "preset": {
+        "name": "conventionalcommits",
+        "types": [
+          { "type": "feat", "section": "🚀 New feature" },
+          { "type": "fix", "section": "🔥 Bug fix" },
+          { "type": "docs", "section": "📚 Documentation Changes" },
+          { "type": "chore", "section": "⚙️ Chore" },
+          { "type": "style", "section": "💅 Enhancement" },
+          { "type": "perf", "section": "💅 Enhancement" },
+          { "type": "security", "section": "🚨 Security" }
+        ]
+      },
+      "infile": "CHANGELOG.md",
+      "header": "# Changelog"
+    }
+  },
+  "hooks": {
+    "before:init": [
+      "yarn prepare-release"
+    ]
+  }
+}
