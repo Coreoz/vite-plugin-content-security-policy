@@ -1,7 +1,13 @@
 import {
   computeCspDirectiveForEnvironment,
+  isAuthorisedOriginList,
 } from '@lib/csp/ComputeOriginForEnvironment';
-import { AuthorisedOrigins, CspPolicies } from '@lib/csp/CspDirectives';
+import {
+  AuthorisedOrigin,
+  AuthorisedOriginesByEnvironment,
+  AuthorisedOrigins,
+  CspPolicies,
+} from '@lib/csp/CspDirectives';
 import { computeHeaderNameByReportType, ReportType } from '@lib/csp/CspHeaders';
 import { NoncesConfiguration } from '@lib/plugins/CspProxyPlugin';
 import * as crypto from 'node:crypto';
@@ -34,6 +40,26 @@ export const replaceNoncePlaceholder = (
 };
 
 /**
+ * Replaces the nonce placeholder in an origin declaration, keeping its shape
+ * (a string stays a string, an array stays an array).
+ *
+ * @param origin the origin declaration to update
+ * @param noncePlaceholder the raw nonce placeholder
+ * @param nonceValue the generated nonce value
+ */
+const replaceNonceInOrigin = (
+  origin: AuthorisedOrigin,
+  noncePlaceholder: string,
+  nonceValue: string,
+): AuthorisedOrigin => {
+  if (isAuthorisedOriginList(origin)) {
+    return origin.map((value: string) => replaceNoncePlaceholder(value, noncePlaceholder, nonceValue));
+  }
+
+  return replaceNoncePlaceholder(origin, noncePlaceholder, nonceValue);
+};
+
+/**
  * Replace in base directive the template used for nonce by the generated nonce
  * The value will not
  * @param rules
@@ -41,44 +67,37 @@ export const replaceNoncePlaceholder = (
  * @param noncePlaceholder
  * @param developmentKey the key of the development environment if it exists
  */
-const computeRulesWithNonce = <Environment extends string = never>(
+export const computeRulesWithNonce = <Environment extends string = never>(
   rules: CspPolicies<Environment>,
   nonceValue: string,
   noncePlaceholder: string,
   developmentKey?: Environment,
 ): CspPolicies<Environment> => {
-  const nonceToReplace: string = `'nonce-${noncePlaceholder}'`;
-
   return Object.fromEntries(
     Object.entries(rules).map(([directive, value]: [string, AuthorisedOrigins<Environment>]) => {
-      // Replace nonce template in CSP if it is common for every environment (type equals string)
-      if (typeof value === 'string' && value.includes(nonceToReplace)) {
-        return [directive, replaceNoncePlaceholder(value, noncePlaceholder, nonceValue)];
+      // Replace nonce template in CSP if it is common for every environment (type equals string or array)
+      if (typeof value === 'string' || isAuthorisedOriginList(value)) {
+        return [directive, replaceNonceInOrigin(value, noncePlaceholder, nonceValue)];
       }
+
+      const updatedValue: AuthorisedOriginesByEnvironment<Environment> = {
+        ...value,
+        // Replace nonce template in CSP for the default CSP
+        default: replaceNonceInOrigin(value.default, noncePlaceholder, nonceValue),
+      };
 
       // Replace nonce template in CSP if it is configured for development (developmentKey exists in object)
-      if (typeof value === 'object' && developmentKey && value[developmentKey] && value[developmentKey].includes(nonceToReplace)) {
+      if (developmentKey && value[developmentKey] !== undefined) {
         return [
           directive,
           {
-            ...value,
-            [developmentKey]: replaceNoncePlaceholder(value[developmentKey], noncePlaceholder, nonceValue),
+            ...updatedValue,
+            [developmentKey]: replaceNonceInOrigin(value[developmentKey], noncePlaceholder, nonceValue),
           },
         ];
       }
 
-      // Replace nonce template in CSP for the default CSP
-      if (typeof value === 'object' && value.default && value.default.includes(nonceToReplace)) {
-        return [
-          directive,
-          {
-            ...value,
-            default: replaceNoncePlaceholder(value.default, noncePlaceholder, nonceValue),
-          },
-        ];
-      }
-
-      return [directive, value];
+      return [directive, updatedValue];
     }),
   );
 };

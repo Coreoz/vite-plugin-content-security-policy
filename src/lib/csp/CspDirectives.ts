@@ -42,8 +42,35 @@ export type Directives =
   | DeprecatedDirectives;
 
 /**
- * A type that maps environment names to authorized origin strings while providing
- * a default origin fallback.
+ * A single authorized origin declaration for a CSP directive.
+ *
+ * It can be either:
+ * - a string, whose tokens must already be separated by spaces
+ *   (for example `'self' https://example.com`);
+ * - an array of strings, whose items are joined with a single space when the
+ *   CSP header is computed.
+ *
+ * The array form is easier to read and maintain when a directive combines
+ * several sources (keywords, hashes, nonces, URLs...): it avoids manual string
+ * concatenation. Quotes still need to be escaped in the source because of the
+ * ESLint quote rule, but the array form removes the concatenation operators.
+ *
+ * Example:
+ * ```
+ * export const cspRules: CspPolicies<Environment> = {
+ *   'script-src': [
+ *     '\'self\'',
+ *     '\'sha256-9ETCSkgKPALncds5uxSOcK3MXx5BAgviQvfr52+3sgQ=\'', // For outdated browser script
+ *     '\'sha256-Z2/iFzh9VMlVkEOar1f/oSHWwQk3ve1qk/C2WdsC4Xk=\'', // For import source script
+ *   ],
+ * };
+ * ```
+ */
+export type AuthorisedOrigin = string | readonly string[];
+
+/**
+ * A type that maps environment names to authorized origin declarations while
+ * providing a default origin fallback.
  *
  * This type enables the configuration of authorized origins specific to
  * various environments. Each environment is represented as a key, with its
@@ -57,24 +84,25 @@ export type Directives =
  * Example use case:
  * - Define specific origins for environments such as `development`, `staging`,
  *   and `production`.
- * - Utilize the `default` origin as a fallback if origins are not defined for the environment
+ * - Utilize the `default` origin as a fallback if origins are not defined for
+ *   the environment
  *
  * Example:
  * ```
  * export const authorisedOriginesByEnvironment: AuthorisedOriginesByEnvironment<Environment> = {
- *  default: '\'self\'',
- *  'development': 'self',
- *  'staging': '\'self\' https://staging.my-site.com',
+ *  default: ['\'self\''],
+ *  'development': ['\'self\'', 'https://dev.my-site.com'],
+ *  'staging': ['\'self\'', 'https://staging.my-site.com'],
  * }
  * ```
  */
 export type AuthorisedOriginesByEnvironment<Environment extends string = never> = Partial<{
-  [env in Environment]: string;
+  [env in Environment]: AuthorisedOrigin;
 }> & {
-  default: string,
+  default: AuthorisedOrigin,
 };
 
-export type DefaultOrigin = string;
+export type DefaultOrigin = AuthorisedOrigin;
 
 export type AuthorisedOrigins<T extends string = never> =
   AuthorisedOriginesByEnvironment<T>
@@ -92,10 +120,10 @@ export type AuthorisedOrigins<T extends string = never> =
  * ```
  * export const cspRules: CspPolicies<Environment> = {
  *   'default-src': '\'self\'',
- *   'img-src': '\'self\' https://staging.my-site.com',
+ *   'img-src': ['\'self\'', 'https://staging.my-site.com'],
  *   'style-src': {
- *     default: '\'self\'',
- *     'staging': 'https://staging.my-site.com',
+ *     default: ['\'self\''],
+ *     'staging': ['\'self\'', 'https://staging.my-site.com'],
  *   },
  * };
  * ```

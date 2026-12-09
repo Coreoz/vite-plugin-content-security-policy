@@ -38,4 +38,34 @@ describe('computeOriginForEnvironment', () => {
 
     expect(result).toBe('\'self\'');
   });
+
+  it('should join array values with a single space', () => {
+    const value: AuthorisedOrigins<Environment> = ['\'self\'', 'https://production.example.com'];
+    const environment: 'production' = 'production';
+
+    const result: string = computeOriginForEnvironment<Environment>(value, environment);
+
+    expect(result).toBe('\'self\' https://production.example.com');
+  });
+
+  it('should join environment-specific array values and ignore empty entries', () => {
+    const value: AuthorisedOrigins<Environment> = {
+      default: ['\'self\''],
+      production: ['\'self\'', '', 'https://production.example.com'],
+    };
+    const environment: 'production' = 'production';
+
+    const result: string = computeOriginForEnvironment<Environment>(value, environment);
+
+    expect(result).toBe('\'self\' https://production.example.com');
+  });
+
+  it('should accept a readonly array of origins', () => {
+    const value: readonly string[] = ['\'self\'', 'https://production.example.com'];
+    const environment: 'production' = 'production';
+
+    const result: string = computeOriginForEnvironment<Environment>(value, environment);
+
+    expect(result).toBe('\'self\' https://production.example.com');
+  });
 });

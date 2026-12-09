@@ -56,10 +56,10 @@ export default defineConfig({
       developmentKey: 'development', 
       rules: {
         'default-src': "'self'",
-        'script-src': "'self'",
+        'script-src': ["'self'", 'https://cdn.example.com'],
         'style-src': "'self'",
-        'img-src': "'self' data:",
-        'connect-src': "'self' https://api.example.com",
+        'img-src': ["'self'", 'data:'],
+        'connect-src': ["'self'", 'https://api.example.com'],
       },
       // Optional: Use 'report' for report-only mode, 'strict' for enforcement (default)
       reportType: 'strict',
@@ -88,16 +88,16 @@ export default defineConfig({
       rules: {
         'default-src': "'self'",
         'script-src': {
-          default: "'self'",
-          production: "'self' https://production.example.com",
-          staging: "'self' https://staging.example.com",
+          default: ["'self'"],
+          production: ["'self'", 'https://production.example.com'],
+          staging: ["'self'", 'https://staging.example.com'],
         },
         'style-src': "'self'",
-        'img-src': "'self' data:",
+        'img-src': ["'self'", 'data:'],
         'connect-src': {
-          default: "'self'",
-          production: "'self' https://api.production.example.com",
-          staging: "'self' https://api.staging.example.com",
+          default: ["'self'"],
+          production: ["'self'", 'https://api.production.example.com'],
+          staging: ["'self'", 'https://api.staging.example.com'],
         },
       },
       environments: new Set(ENVIRONMENTS),
@@ -123,6 +123,35 @@ add_header Content-Security-Policy "default-src 'self'; script-src 'self' https:
 Header set Content-Security-Policy "default-src 'self'; script-src 'self' https://production.example.com; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.production.example.com"
 ```
 > Note : File will be generated if vite.config.ts or if `/<root>/content-security-policy/csp-configuration.ts` change
+
+### String or array syntax
+
+For each directive, authorized origins can be declared either as:
+
+- a string, with origins already separated by spaces;
+- an array of strings, whose items are joined with a single space when the CSP header is
+  computed.
+
+The array form is easier to read and avoids string concatenation, especially when a directive
+combines keywords, hashes, nonces and URLs:
+
+```typescript
+rules: {
+  'script-src': [
+    "'self'",
+    "'sha256-9ETCSkgKPALncds5uxSOcK3MXx5BAgviQvfr52+3sgQ='", // For outdated browser script
+    "'sha256-Z2/iFzh9VMlVkEOar1f/oSHWwQk3ve1qk/C2WdsC4Xk='", // For import source script
+  ],
+  'style-src': {
+    default: ["'self'", "'nonce-{RANDOM}'", 'https://fonts.googleapis.com'],
+    development: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+  },
+},
+```
+
+Both syntaxes produce the same header value, for example:
+`script-src 'self' 'sha256-9ETCSkgKPALncds5uxSOcK3MXx5BAgviQvfr52+3sgQ=' 'sha256-Z2/iFzh9VMlVkEOar1f/oSHWwQk3ve1qk/C2WdsC4Xk='`.
+Empty array items are ignored.
 
 ## Advanced Configuration
 

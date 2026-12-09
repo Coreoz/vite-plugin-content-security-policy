@@ -1,4 +1,4 @@
-import { generateNonce, replaceNoncePlaceholder } from '@lib/csp-proxy/CspProxy';
+import { computeRulesWithNonce, generateNonce, replaceNoncePlaceholder } from '@lib/csp-proxy/CspProxy';
 import { computeCspDirectiveForEnvironment } from '@lib/csp/ComputeOriginForEnvironment';
 import { CspPolicies } from '@lib/csp/CspDirectives';
 import { describe, expect, it } from 'vitest';
@@ -120,5 +120,50 @@ describe('computeCspDirectiveForEnvironment', () => {
     const result: string = computeCspDirectiveForEnvironment<Environment>(policies, environment);
 
     expect(result).toBe('default-src \'self\'; script-src \'self\' \'unsafe-inline\'');
+  });
+
+  it('should compute CSP directive for environment with array values', () => {
+    const policies: CspPolicies<Environment> = {
+      'default-src': ['\'self\''],
+      'script-src': ['\'self\'', '\'sha256-abc\'', 'https://cdn.example.com'],
+      'style-src': {
+        default: ['\'self\'', '\'nonce-{RANDOM}\''],
+        production: ['\'self\'', '\'nonce-{RANDOM}\'', 'https://fonts.googleapis.com'],
+      },
+    };
+    const environment: 'production' = 'production';
+
+    const result: string = computeCspDirectiveForEnvironment<Environment>(policies, environment);
+
+    expect(result).toBe('default-src \'self\'; script-src \'self\' \'sha256-abc\' https://cdn.example.com; style-src \'self\' \'nonce-{RANDOM}\' https://fonts.googleapis.com');
+  });
+});
+
+describe('computeRulesWithNonce', () => {
+  it('should replace the nonce placeholder in string, array and environment declarations', () => {
+    const rules: CspPolicies<'development'> = {
+      'default-src': '\'self\'',
+      'script-src': ['\'self\'', '\'nonce-{RANDOM}\''],
+      'style-src': {
+        default: ['\'self\'', '\'nonce-{RANDOM}\''],
+        development: ['\'self\'', '\'nonce-{RANDOM}\'', 'https://fonts.googleapis.com'],
+      },
+    };
+
+    const result: CspPolicies<'development'> = computeRulesWithNonce<'development'>(
+      rules,
+      'generated-nonce',
+      noncePlaceholder,
+      'development',
+    );
+
+    expect(result).toEqual({
+      'default-src': '\'self\'',
+      'script-src': ['\'self\'', '\'nonce-generated-nonce\''],
+      'style-src': {
+        default: ['\'self\'', '\'nonce-generated-nonce\''],
+        development: ['\'self\'', '\'nonce-generated-nonce\'', 'https://fonts.googleapis.com'],
+      },
+    });
   });
 });
