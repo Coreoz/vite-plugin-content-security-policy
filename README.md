@@ -17,7 +17,9 @@ applications:
 
 ### Requirements
 
-This package is an ESM package, be sure that your project is compatible with ESM.
+This package ships both ESM and CommonJS builds, so it works in ESM and CJS projects.
+Node.js 22.12 or later is required.
+
 In you are using a [Plume front project](https://github.com/Coreoz/create-plume-react-project) version <= 3.X.X, update your project to plume >= 4.X.X by following the [migration guide](https://github.com/Coreoz/create-plume-react-project/blob/master/docs/migration-guide-to-swc-plugin.md).
 
 ### Adding the package to a project
@@ -32,6 +34,35 @@ yarn add vite-plugin-content-security-policy --dev
 # pnpm
 pnpm add vite-plugin-content-security-policy -D
 ```
+
+## Upgrading to 2.0.0
+
+If you are upgrading from 1.0.3 or earlier, review the following points.
+
+- **Deep imports are no longer supported.** The package now exposes a single entry point. Import
+  everything from the package root:
+
+  ```ts
+  // ✅ supported
+  import {
+    cspProxyPlugin,
+    cspConfigurationFileGenerationPlugin,
+    computeHeaderNameByReportType,
+  } from 'vite-plugin-content-security-policy';
+
+  // ❌ no longer works (1.0.3 /build paths, or 1.0.4+ /dist paths)
+  import { computeHeaderNameByReportType } from 'vite-plugin-content-security-policy/build/lib/csp/CspHeaders';
+  import { cspProxyPlugin } from 'vite-plugin-content-security-policy/dist/index.js';
+  ```
+
+  If you relied on an internal helper that was only reachable through a deep import, open an issue
+  so it can be exported from the package root.
+
+- **Node.js 22.12 or later is required** (`^22.12.0 || ^24.0.0 || >=26.0.0`).
+
+- **Origin types accept arrays.** `DefaultOrigin`, `AuthorisedOrigins` and
+  `AuthorisedOriginesByEnvironment` are now `string | readonly string[]`. Existing string values keep
+  working, but code that assumed these types were strictly `string` may need a type update.
 
 ## Usage
 
