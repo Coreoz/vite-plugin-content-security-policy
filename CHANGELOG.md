@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.0](https://github.com/Coreoz/vite-plugin-content-security-policy/compare/1.1.0...2.0.0) (2026-12-09)
+
+### 🔥 Bug fix
+
+* **packaging:** resolve CJS types and document 2.0.0 breaking changes ([ea534fc](https://github.com/Coreoz/vite-plugin-content-security-policy/commit/ea534fca0fd323e08206ea99b914d1c38312bc53))
+
 ## [1.1.0](https://github.com/Coreoz/vite-plugin-content-security-policy/compare/1.0.4...1.1.0) (2026-12-09)
 
 ### 💅 Enhancement
