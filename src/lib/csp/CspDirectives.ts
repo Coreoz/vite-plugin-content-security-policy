@@ -52,8 +52,7 @@ export type Directives =
  *
  * The array form is easier to read and maintain when a directive combines
  * several sources (keywords, hashes, nonces, URLs...): it avoids manual string
- * concatenation. Quotes still need to be escaped in the source because of the
- * ESLint quote rule, but the array form removes the concatenation operators.
+ * concatenation.
  *
  * Example:
  * ```

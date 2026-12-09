@@ -166,4 +166,72 @@ describe('computeRulesWithNonce', () => {
       },
     });
   });
+
+  it('should only replace the default value when no development key is provided', () => {
+    const rules: CspPolicies<Environment> = {
+      'script-src': {
+        default: '\'self\' nonce-{RANDOM}',
+        staging: '\'self\' nonce-{RANDOM}',
+      },
+    };
+
+    const result: CspPolicies<Environment> = computeRulesWithNonce<Environment>(
+      rules,
+      'generated-nonce',
+      noncePlaceholder,
+    );
+
+    expect(result).toEqual({
+      'script-src': {
+        default: '\'self\' nonce-generated-nonce',
+        staging: '\'self\' nonce-{RANDOM}',
+      },
+    });
+  });
+
+  it('should only replace the default value when the development key is not declared for the directive', () => {
+    const rules: CspPolicies<Environment> = {
+      'script-src': {
+        default: '\'self\' nonce-{RANDOM}',
+        staging: '\'self\' nonce-{RANDOM}',
+      },
+    };
+
+    const result: CspPolicies<Environment> = computeRulesWithNonce<Environment>(
+      rules,
+      'generated-nonce',
+      noncePlaceholder,
+      'production',
+    );
+
+    expect(result).toEqual({
+      'script-src': {
+        default: '\'self\' nonce-generated-nonce',
+        staging: '\'self\' nonce-{RANDOM}',
+      },
+    });
+  });
+
+  it('should replace the nonce in string values of an environment declaration', () => {
+    const rules: CspPolicies<Environment> = {
+      'style-src': {
+        default: '\'self\'',
+        production: '\'self\' nonce-{RANDOM}',
+      },
+    };
+
+    const result: CspPolicies<Environment> = computeRulesWithNonce<Environment>(
+      rules,
+      'generated-nonce',
+      noncePlaceholder,
+      'production',
+    );
+
+    expect(result).toEqual({
+      'style-src': {
+        default: '\'self\'',
+        production: '\'self\' nonce-generated-nonce',
+      },
+    });
+  });
 });
