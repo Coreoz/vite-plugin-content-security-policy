@@ -1,7 +1,7 @@
 # Vite Plugin Content Security Policy
 
 A Vite plugin for managing Content Security Policy (CSP) headers during development and generating
-Apache/Nginx configuration files for production environments.
+Apache/Nginx/Caddy configuration files for production environments.
 
 ## Features
 
@@ -11,7 +11,8 @@ applications:
 1. **CSP Proxy Plugin**: Adds CSP headers to responses during development, allowing you to test your
    application with CSP restrictions in place.
 2. **CSP Configuration File Generation Plugin**: Generates CSP configuration files for different
-   environments (production, staging, etc.) that can be used with Nginx or Apache servers.
+   environments (production, staging, etc.) that can be used with Nginx, Apache or Caddy servers,
+   when the development server starts and during `vite build`.
 
 ## Installation
 
@@ -102,7 +103,8 @@ export default defineConfig({
 ### CSP Configuration File Generation Plugin
 
 The CSP Configuration File Generation Plugin generates CSP configuration files for different
-environments that can be used with Nginx or Apache servers. File will be generated when the server starts.
+environments that can be used with Nginx, Apache or Caddy servers. Files are generated when the
+development server starts and during `vite build`.
 
 ```typescript
 // vite.config.ts
@@ -144,7 +146,9 @@ export default defineConfig({
 The plugin will generate configuration files in the `/content-security-policy/configurations`
 directory with names like `csp-configuration.production.txt`, `csp-configuration.staging.txt`, etc.
 
-Each file will contain configuration for both Nginx and Apache servers:
+For each environment, the plugin generates:
+
+- a `.txt` file containing configuration for both Nginx and Apache servers:
 
 ```
 # Nginx configuration
@@ -153,7 +157,28 @@ add_header Content-Security-Policy "default-src 'self'; script-src 'self' https:
 # Apache configuration
 Header set Content-Security-Policy "default-src 'self'; script-src 'self' https://production.example.com; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.production.example.com"
 ```
-> Note : File will be generated if vite.config.ts or if `/<root>/content-security-policy/csp-configuration.ts` change
+
+- a `.caddy` file containing a Caddyfile snippet that can be imported into a `site` block:
+
+```caddyfile
+# Caddy configuration
+header {
+    Content-Security-Policy "default-src 'self'; script-src 'self' https://production.example.com; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.production.example.com"
+    defer
+}
+```
+
+Example of importing the generated snippet in a Caddyfile:
+
+```caddyfile
+example.com {
+    import /etc/caddy/csp/csp-configuration.production.caddy
+}
+```
+
+> Note: in development, files are generated when `vite.config.ts` or `/<root>/content-security-policy/csp-configuration.ts` changes. During `vite build`, files are generated for every configured environment so they can be deployed without running the development server.
+
+> ⚠️ The generated Caddy snippet is static: unresolved nonce placeholders (`{RANDOM}` and `%{CSP_NONCE}e`) are refused and no `.caddy` file is written. The `{RANDOM}` placeholder is only resolved by the development CSP proxy; do not use it in production CSP rules.
 
 ### String or array syntax
 
