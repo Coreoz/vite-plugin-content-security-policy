@@ -6,5 +6,11 @@ export default mergeConfig(viteConfig, defineConfig({
     dir: 'src',
     environment: "node",
     globals: true, // Ensure globals like 'expect' are available
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html'],
+      include: ['src/**/*.ts'],
+      exclude: ['src/tests/**', 'src/index.ts'],
+    },
   },
 }))

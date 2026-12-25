@@ -57,6 +57,9 @@ export default [
       '@stylistic/brace-style': ['error', '1tbs', {'allowSingleLine': false}],
       '@stylistic/function-paren-newline': 'off',
       '@stylistic/multiline-ternary': ['error', 'always-multiline'],
+      '@stylistic/operator-linebreak': ['error', 'after', {
+        'overrides': { '|': 'before', '?': 'before', ':': 'before' },
+      }],
       'no-continue': 'error',
       'import/prefer-default-export': 2,
       'import/no-absolute-path': 'off',

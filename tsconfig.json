@@ -1,13 +1,11 @@
 {
   "compilerOptions": {
-    "incremental": true,
     "target": "ESNext",
     "rootDirs": ["."],
+    "ignoreDeprecations": "6.0" /* tsup dts injects baseUrl to resolve the "@lib/*" paths */,
     "moduleResolution": "bundler",
     "module": "ESNext",
-    "outDir": "build",
-    "declaration": true,
-    "inlineSourceMap": true,
+    "noEmit": true,
     "esModuleInterop": true /* Enables emit interoperability between CommonJS and ES Modules via creation of namespace objects for all imports. Implies 'allowSyntheticDefaultImports'. */,
     "resolveJsonModule": true /* Include modules imported with .json extension. */,
     "isolatedModules": true, /* avoid using enum that does not work well outside typescript */
@@ -27,6 +25,7 @@
     "noUnusedParameters": true /* Report errors on unused parameters. */,
     "noImplicitReturns": true /* Report error when not all code paths in function return a value. */,
     "noFallthroughCasesInSwitch": true /* Report errors for fallthrough cases in switch statement. */,
+    "skipLibCheck": true /* Skip type checking of declaration files. */,
 
     /* Debugging Options */
     "traceResolution": false /* Report module resolution log messages. */,
@@ -40,7 +39,8 @@
       "esnext",
       "dom"
     ],
+    "types": ["node"],
   },
-  "include": ["src/**/*.ts", "vite.config.ts", "vitest.config.ts"],
+  "include": ["src/**/*.ts", "tsdown.config.ts", "vite.config.ts", "vitest.config.ts"],
   "compileOnSave": false
 }

@@ -6,6 +6,7 @@ export type {
   OtherDirectives,
   DeprecatedDirectives,
   Directives,
+  AuthorisedOrigin,
   AuthorisedOriginesByEnvironment,
   DefaultOrigin,
   AuthorisedOrigins,

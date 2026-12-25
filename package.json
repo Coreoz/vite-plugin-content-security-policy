@@ -1,6 +1,6 @@
 {
   "name": "vite-plugin-content-security-policy",
-  "version": "1.0.3",
+  "version": "2.0.0",
   "description": "A Vite plugin for managing Content Security Policy (CSP) headers during development and generating Apache/Nginx configuration files",
   "author": "Aurélien Manteaux <amanteaux@coreoz.com> (https://coreoz.com)",
   "contributors": [
@@ -9,9 +9,22 @@
     }
   ],
   "type": "module",
-  "main": "build/index.js",
-  "module": "build/index.js",
-  "typings": "build/index.d.ts",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
   "keywords": [
     "vite",
     "vite-plugin",
@@ -38,47 +51,40 @@
     "simple-logging-system": "^1.1.0"
   },
   "devDependencies": {
+    "@release-it/conventional-changelog": "^12.0.2",
     "@sayari/eslint-plugin": "^0.0.1-rc.4",
-    "@stylistic/eslint-plugin": "^4.2.0",
-    "@types/eslint": "^9.6.1",
-    "@types/node": "^22.13.16",
-    "@typescript-eslint/eslint-plugin": "^8.29.0",
-    "@typescript-eslint/parser": "^8.29.0",
-    "@vitest/coverage-v8": "^4.0.17",
-    "@vitest/runner": "^4.0.17",
-    "eslint": "^9.38.0",
+    "@stylistic/eslint-plugin": "^6.1.0",
+    "@types/node": "^26.6.11",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "conventional-changelog-conventionalcommits": "^10.4.1",
+    "eslint": "^10.16.0",
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-config-airbnb-typescript": "^18.0.0",
-    "eslint-plugin-compat": "^6.0.2",
-    "eslint-plugin-import": "^2.31.0",
-    "eslint-plugin-typescript-compat": "^0.3.1",
-    "release-it": "^19.2.4",
-    "tsc-alias": "^1.8.16",
-    "typescript": "^5.9.3",
-    "vite": "^7.3.1",
-    "vitest": "^4.0.17"
+    "eslint-plugin-compat": "^7.0.2",
+    "eslint-plugin-import": "^2.32.0",
+    "release-it": "^21.2.0",
+    "tsdown": "0.22.14",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.app.json && tsc-alias -p tsconfig.app.json --resolve-full-paths",
-    "clean": "node -e \"require('node:fs').rmSync('build',{recursive:true,force:true})\"",
-    "typescript": "tsc --noEmit -p tsconfig.json",
-    "eslint": "eslint src --ext .ts",
-    "prepare-release": "yarn clean && yarn typescript && yarn eslint && yarn test && yarn build",
-    "release": "release-it",
-    "test": "vitest run"
+    "build": "tsdown",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typescript": "tsc --noEmit",
+    "eslint": "eslint src",
+    "prepare-release": "yarn typescript && yarn eslint && yarn test && yarn build",
+    "release": "release-it"
   },
   "files": [
-    "build/**/*.*"
+    "dist"
   ],
-  "release-it": {
-    "hooks": {
-      "before:init": [
-        "yarn prepare-release"
-      ]
-    }
-  },
-  "packageManager": "yarn@4.12.0",
+  "packageManager": "yarn@4.19.0",
   "engines": {
-    "node": ">=18"
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   }
 }

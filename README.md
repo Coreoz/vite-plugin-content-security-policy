@@ -17,7 +17,9 @@ applications:
 
 ### Requirements
 
-This package is an ESM package, be sure that your project is compatible with ESM.
+This package ships both ESM and CommonJS builds, so it works in ESM and CJS projects.
+Node.js 22.12 or later is required.
+
 In you are using a [Plume front project](https://github.com/Coreoz/create-plume-react-project) version <= 3.X.X, update your project to plume >= 4.X.X by following the [migration guide](https://github.com/Coreoz/create-plume-react-project/blob/master/docs/migration-guide-to-swc-plugin.md).
 
 ### Adding the package to a project
@@ -32,6 +34,35 @@ yarn add vite-plugin-content-security-policy --dev
 # pnpm
 pnpm add vite-plugin-content-security-policy -D
 ```
+
+## Upgrading to 2.0.0
+
+If you are upgrading from 1.0.3 or earlier, review the following points.
+
+- **Deep imports are no longer supported.** The package now exposes a single entry point. Import
+  everything from the package root:
+
+  ```ts
+  // ✅ supported
+  import {
+    cspProxyPlugin,
+    cspConfigurationFileGenerationPlugin,
+    computeHeaderNameByReportType,
+  } from 'vite-plugin-content-security-policy';
+
+  // ❌ no longer works (1.0.3 /build paths, or 1.0.4+ /dist paths)
+  import { computeHeaderNameByReportType } from 'vite-plugin-content-security-policy/build/lib/csp/CspHeaders';
+  import { cspProxyPlugin } from 'vite-plugin-content-security-policy/dist/index.js';
+  ```
+
+  If you relied on an internal helper that was only reachable through a deep import, open an issue
+  so it can be exported from the package root.
+
+- **Node.js 22.12 or later is required** (`^22.12.0 || ^24.0.0 || >=26.0.0`).
+
+- **Origin types accept arrays.** `DefaultOrigin`, `AuthorisedOrigins` and
+  `AuthorisedOriginesByEnvironment` are now `string | readonly string[]`. Existing string values keep
+  working, but code that assumed these types were strictly `string` may need a type update.
 
 ## Usage
 
@@ -56,10 +87,10 @@ export default defineConfig({
       developmentKey: 'development', 
       rules: {
         'default-src': "'self'",
-        'script-src': "'self'",
+        'script-src': ["'self'", 'https://cdn.example.com'],
         'style-src': "'self'",
-        'img-src': "'self' data:",
-        'connect-src': "'self' https://api.example.com",
+        'img-src': ["'self'", 'data:'],
+        'connect-src': ["'self'", 'https://api.example.com'],
       },
       // Optional: Use 'report' for report-only mode, 'strict' for enforcement (default)
       reportType: 'strict',
@@ -88,16 +119,16 @@ export default defineConfig({
       rules: {
         'default-src': "'self'",
         'script-src': {
-          default: "'self'",
-          production: "'self' https://production.example.com",
-          staging: "'self' https://staging.example.com",
+          default: ["'self'"],
+          production: ["'self'", 'https://production.example.com'],
+          staging: ["'self'", 'https://staging.example.com'],
         },
         'style-src': "'self'",
-        'img-src': "'self' data:",
+        'img-src': ["'self'", 'data:'],
         'connect-src': {
-          default: "'self'",
-          production: "'self' https://api.production.example.com",
-          staging: "'self' https://api.staging.example.com",
+          default: ["'self'"],
+          production: ["'self'", 'https://api.production.example.com'],
+          staging: ["'self'", 'https://api.staging.example.com'],
         },
       },
       environments: new Set(ENVIRONMENTS),
@@ -123,6 +154,35 @@ add_header Content-Security-Policy "default-src 'self'; script-src 'self' https:
 Header set Content-Security-Policy "default-src 'self'; script-src 'self' https://production.example.com; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.production.example.com"
 ```
 > Note : File will be generated if vite.config.ts or if `/<root>/content-security-policy/csp-configuration.ts` change
+
+### String or array syntax
+
+For each directive, authorized origins can be declared either as:
+
+- a string, with origins already separated by spaces;
+- an array of strings, whose items are joined with a single space when the CSP header is
+  computed.
+
+The array form is easier to read and avoids string concatenation, especially when a directive
+combines keywords, hashes, nonces and URLs:
+
+```typescript
+rules: {
+  'script-src': [
+    "'self'",
+    "'sha256-9ETCSkgKPALncds5uxSOcK3MXx5BAgviQvfr52+3sgQ='", // For outdated browser script
+    "'sha256-Z2/iFzh9VMlVkEOar1f/oSHWwQk3ve1qk/C2WdsC4Xk='", // For import source script
+  ],
+  'style-src': {
+    default: ["'self'", "'nonce-{RANDOM}'", 'https://fonts.googleapis.com'],
+    development: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+  },
+},
+```
+
+Both syntaxes produce the same header value, for example:
+`script-src 'self' 'sha256-9ETCSkgKPALncds5uxSOcK3MXx5BAgviQvfr52+3sgQ=' 'sha256-Z2/iFzh9VMlVkEOar1f/oSHWwQk3ve1qk/C2WdsC4Xk='`.
+Empty array items are ignored.
 
 ## Advanced Configuration
 

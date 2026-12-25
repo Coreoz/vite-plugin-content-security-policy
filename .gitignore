@@ -11,6 +11,7 @@
 
 # production
 /build
+/dist
 .swc
 
 # Eclipse
@@ -37,6 +38,7 @@ bin/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+*.tsbuildinfo
 /.nyc_output/
 /.parcel-cache/
 
