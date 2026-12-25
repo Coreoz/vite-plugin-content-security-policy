@@ -95,6 +95,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@conventional-changelog/template@npm:^1.4.2":
+  version: 1.4.2
+  resolution: "@conventional-changelog/template@npm:1.4.2"
+  checksum: 10/374a88659800d72c34b903c2f556ba03aade439765a261d3002adc60326a4869007eff6fe69802e5666f106895eba344133e715aee2b8f1095dbbc41e3644b4d
+  languageName: node
+  linkType: hard
+
 "@emnapi/core@npm:2.0.0-beta.2":
   version: 2.0.0-beta.2
   resolution: "@emnapi/core@npm:2.0.0-beta.2"
@@ -1991,11 +1998,11 @@ __metadata:
   linkType: hard
 
 "conventional-changelog-conventionalcommits@npm:^10.4.0, conventional-changelog-conventionalcommits@npm:^10.4.1":
-  version: 10.4.1
-  resolution: "conventional-changelog-conventionalcommits@npm:10.4.1"
+  version: 10.4.3
+  resolution: "conventional-changelog-conventionalcommits@npm:10.4.3"
   dependencies:
-    "@conventional-changelog/template": "npm:^1.4.0"
-  checksum: 10/87e4e726b1f34bf56227bfc2b4c156a287ff858d6c47cdf418ac20d5cd2813ef13b18cb7a01628813e4f354df36179213dad321401d61897feeb27c7db1e358a
+    "@conventional-changelog/template": "npm:^1.4.2"
+  checksum: 10/ed0741816cac57a188dc528d9b70bb31260e66374276ec4d1813c1be73ce995cd1df2afb1d98fdc5332829a6d38aac7d485828f40ecf3ff53a44f1b078e67285
   languageName: node
   linkType: hard
 
