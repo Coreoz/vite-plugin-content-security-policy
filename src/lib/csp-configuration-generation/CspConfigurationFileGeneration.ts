@@ -25,6 +25,48 @@ export const computeConfigurationFileContent = (
   return `# Nginx configuration\n${nginxHeader}\n\n# Apache configuration\n${apacheHeader}\n`;
 };
 
+const forbiddenCaddyNoncePlaceholders: readonly string[] = ['{RANDOM}', '%{CSP_NONCE}e'];
+
+/**
+ * Validates that a CSP directive can be safely written into a Caddyfile snippet.
+ *
+ * @param {string} directive - The CSP directive value to validate.
+ */
+const assertCaddyDirectiveIsValid = (directive: string): void => {
+  if (/[\r\n]/.test(directive)) {
+    throw new Error('Caddy CSP directive must not contain line breaks');
+  }
+
+  if (forbiddenCaddyNoncePlaceholders.some((placeholder: string) => directive.includes(placeholder))) {
+    throw new Error('Caddy CSP directive must not contain unresolved nonce placeholders ({RANDOM}, %{CSP_NONCE}e)');
+  }
+};
+
+/**
+ * Generates a Caddyfile snippet defining the CSP header directive.
+ *
+ * @param {string} headerName - The name of the CSP header (e.g., "Content-Security-Policy").
+ * @param {string} directive - The CSP directive value to associate with the header.
+ * @returns {string} A Caddyfile snippet containing a `header` block.
+ */
+export const computeCaddyConfigurationFileContent = (
+  headerName: string,
+  directive: string,
+): string => {
+  assertCaddyDirectiveIsValid(directive);
+
+  const escapedDirective: string = directive
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"');
+
+  return `# Caddy configuration
+header {
+    ${headerName} "${escapedDirective}"
+    defer
+}
+`;
+};
+
 /**
  * Generates a Content Security Policy (CSP) configuration file for a specified environment.
  *
@@ -59,6 +101,47 @@ export const generateCspConfigurationFileForEnvironment = async <Environment ext
     logger.info(`✅ CSP configuration file generated successfully for environment: ${environment} at path: ${cspPath}`);
   } catch (error: unknown) {
     logger.error(`❌ Error generating CSP configuration file for environment ${environment}:`, error);
+    return;
+  }
+
+  try {
+    const caddyPath: string = path.join('content-security-policy/configurations', `csp-configuration.${environment}.caddy`);
+
+    const caddyContent: string = computeCaddyConfigurationFileContent(headerName, directive);
+
+    await writeFile(
+      caddyPath,
+      caddyContent,
+      { encoding: 'utf-8' },
+    );
+    logger.info(`✅ Caddy CSP configuration file generated successfully for environment: ${environment} at path: ${caddyPath}`);
+  } catch (error: unknown) {
+    logger.error(`❌ Error generating Caddy CSP configuration file for environment ${environment}:`, error);
+  }
+};
+
+/**
+ * Generates the CSP configuration files for every configured environment.
+ *
+ * @template Environment - The type representing the name of the environment.
+ * @param {CspPolicies<Environment>} rules - The CSP rules configuration.
+ * @param {Set<Environment>} environments - The environments for which files must be generated.
+ * @param {ReportType} [reportType] - The report type used to select the CSP header name.
+ * @returns {Promise<void>} A promise that resolves once all configuration files are generated.
+ */
+export const generateCspConfigurationFiles = async <Environment extends string = never>(
+  rules: CspPolicies<Environment>,
+  environments: Set<Environment>,
+  reportType?: ReportType,
+): Promise<void> => {
+  const headerName: string = computeHeaderNameByReportType(reportType);
+
+  for (const environment of environments) {
+    await generateCspConfigurationFileForEnvironment<Environment>(
+      headerName,
+      rules,
+      environment,
+    );
   }
 };
 
@@ -83,20 +166,8 @@ export async function configureCspConfigurationFileGenerationPluginServer<Enviro
 ) {
   const cspConfigPath: string = cspConfigurationFilePath ?? 'content-security-policy/csp-configuration.ts';
 
-  const generateFiles = async () => {
-    const headerName: string = computeHeaderNameByReportType(reportType);
-
-    for (const environment of environments) {
-      await generateCspConfigurationFileForEnvironment<Environment>(
-        headerName,
-        rules,
-        environment,
-      );
-    }
-  };
-
   // Generate files on startup
-  await generateFiles();
+  await generateCspConfigurationFiles<Environment>(rules, environments, reportType);
 
   // Generate files when configuration change
   const handleOnChange = async (changedPath: string) => {
@@ -105,7 +176,7 @@ export async function configureCspConfigurationFileGenerationPluginServer<Enviro
     const viteConfigurationFile: string = 'vite.config.ts';
 
     if ([normalizedCspPath, viteConfigurationFile].includes(normalizedChangedPath)) {
-      await generateFiles();
+      await generateCspConfigurationFiles<Environment>(rules, environments, reportType);
     }
   };
 
