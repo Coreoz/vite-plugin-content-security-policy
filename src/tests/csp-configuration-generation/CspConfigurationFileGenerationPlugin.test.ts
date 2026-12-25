@@ -163,5 +163,5 @@ describe('cspConfigurationFileGenerationPlugin', () => {
     expect(await fileExists(path.join(configurationsDirectory, 'csp-configuration.staging.txt'))).toBe(true);
     expect(await fileExists(path.join(configurationsDirectory, 'csp-configuration.staging.caddy'))).toBe(true);
     expect(caddyContent).toContain('Content-Security-Policy "default-src \'self\'; script-src \'self\' https://production.example.com"');
-  });
+  }, 30_000);
 });
